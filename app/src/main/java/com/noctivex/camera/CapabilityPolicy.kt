@@ -6,8 +6,8 @@ import kotlin.math.tan
 object CapabilityPolicy {
     fun validCadence(fps:Int, lower:Int, upper:Int, durationNs:Long):Boolean {
         if(fps !in listOf(24,30,60) || upper!=fps || lower>upper || lower<=0) return false
-        if(fps!=30 && lower!=fps) return false
-        if(durationNs<=0L) return fps<=30
+        if(fps==24 && lower!=fps) return false
+        if(durationNs<=0L) return true // FPS range reported; unknown duration must be tested by session
         return durationNs<=1_000_000_000.0/fps*1.015
     }
     fun nearHalf(mainAngle:Double,wideAngle:Double):Boolean {

@@ -39,7 +39,7 @@ object Hardware {
             val duration = runCatching { map.getOutputMinFrameDuration(MediaRecorder::class.java,s) }.getOrDefault(0L)
             if(!CapabilityPolicy.validCadence(fps,range.lower,range.upper,duration)) return@mapNotNull null
             val enc = codecs.any { codec -> runCatching { codec.getCapabilitiesForType("video/avc").videoCapabilities.areSizeAndRateSupported(s.width,s.height,fps.toDouble()) }.getOrDefault(false) }
-            val previewOk = fps <= 30 || previews.any { p -> p.width <= 1920 && p.height <= 1440 && runCatching { val d=map.getOutputMinFrameDuration(SurfaceTexture::class.java,p); d>0 && d<=1_000_000_000.0/fps*1.015 }.getOrDefault(false) }
+            val previewOk = fps <= 30 || previews.any { p -> p.width <= 1920 && p.height <= 1440 && runCatching { val d=map.getOutputMinFrameDuration(SurfaceTexture::class.java,p); d==0L || d<=1_000_000_000.0/fps*1.015 }.getOrDefault(false) }
             if(!enc || !previewOk) null else VideoMode(s,fps,range)
         }}.sortedWith(compareBy<VideoMode>{it.size.height}.thenBy{it.fps})
         val physical = c.physicalCameraIds.toList().sorted()
@@ -51,7 +51,7 @@ object Hardware {
     fun preview(lens: Lens, target: Size, fps: Int, manager: CameraManager): Size {
         val map = manager.getCameraCharacteristics(lens.id).get(CameraCharacteristics.SCALER_STREAM_CONFIGURATION_MAP)
         val ratio = target.width.toDouble()/target.height
-        val candidates = lens.previews.filter { it.width<=1920 && it.height<=1440 && (fps<=30 || runCatching { val d=map?.getOutputMinFrameDuration(SurfaceTexture::class.java,it) ?: 0L; d>0 && d<=1_000_000_000.0/fps*1.015 }.getOrDefault(false)) }
+        val candidates = lens.previews.filter { it.width<=1920 && it.height<=1440 && (fps<=30 || runCatching { val d=map?.getOutputMinFrameDuration(SurfaceTexture::class.java,it) ?: 0L; d==0L || d<=1_000_000_000.0/fps*1.015 }.getOrDefault(false)) }
         return (candidates.ifEmpty { lens.previews.filter { it.width<=1920 } }.ifEmpty { lens.previews }).sortedWith(compareBy<Size>{ abs(it.width.toDouble()/it.height-ratio) }.thenByDescending { it.width.toLong()*it.height }).first()
     }
 }
